@@ -50,32 +50,32 @@ module {
 
     private func parseObject() : Result.Result<Types.Json, Types.Error> {
       advance();
-      var fields : [(Text, Types.Json)] = [];
+      let fields = Buffer.Buffer<(Text, Types.Json)>(8);
 
       switch (current()) {
         case (?#endObject) {
           advance();
-          #ok(#object_(fields));
+          #ok(#object_(Buffer.toArray(fields)));
         };
         case (?#string(_)) {
           switch (parseMember()) {
             case (#err(e)) { #err(e) };
             case (#ok(field)) {
-              fields := [(field.0, field.1)];
+              fields.add(field);
               loop {
                 switch (current()) {
                   case (?#valueSeperator) {
                     advance();
                     switch (parseMember()) {
                       case (#ok(next)) {
-                        fields := Array.append(fields, [(next.0, next.1)]);
+                        fields.add(next);
                       };
                       case (#err(e)) { return #err(e) };
                     };
                   };
                   case (?#endObject) {
                     advance();
-                    return #ok(#object_(fields));
+                    return #ok(#object_(Buffer.toArray(fields)));
                   };
                   case (null) { return #err(#unexpectedEOF) };
                   case (_) {
@@ -114,12 +114,12 @@ module {
 
     private func parseArray() : Result.Result<Types.Json, Types.Error> {
       advance();
-      var elements : [Types.Json] = [];
+      let elements = Buffer.Buffer<Types.Json>(16);
 
       switch (current()) {
         case (?#endArray) {
           advance();
-          #ok(#array(elements));
+          #ok(#array(Buffer.toArray(elements)));
         };
         case (null) {
           #err(#unexpectedEOF);
@@ -128,21 +128,21 @@ module {
           switch (parseValue()) {
             case (#err(e)) { #err(e) };
             case (#ok(value)) {
-              elements := [value];
+              elements.add(value);
               loop {
                 switch (current()) {
                   case (?#valueSeperator) {
                     advance();
                     switch (parseValue()) {
                       case (#ok(next)) {
-                        elements := Array.append(elements, [next]);
+                        elements.add(next);
                       };
                       case (#err(e)) { return #err(e) };
                     };
                   };
                   case (?#endArray) {
                     advance();
-                    return #ok(#array(elements));
+                    return #ok(#array(Buffer.toArray(elements)));
                   };
                   case (null) { return #err(#unexpectedEOF) };
                   case (_) {
